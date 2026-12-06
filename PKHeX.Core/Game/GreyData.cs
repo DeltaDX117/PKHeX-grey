@@ -268,9 +268,10 @@ public sealed class GreyData
 
     private static GreyData Load()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, FileName);
-        if (File.Exists(path))
+        foreach (var path in GetFilePaths())
         {
+            if (!File.Exists(path))
+                continue;
             try
             {
                 return new GreyData(File.ReadAllBytes(path), path);
@@ -282,5 +283,17 @@ public sealed class GreyData
             }
         }
         return new GreyData(Util.GetBinaryResource(ResourceName), null);
+    }
+
+    /// <summary>
+    /// Where <see cref="FileName"/> is looked for: beside the executable, then in the program's base directory. A
+    /// single-file build that extracts itself (PKHaX.exe) has its base directory in the temporary folder it extracts to,
+    /// not where the executable is.
+    /// </summary>
+    private static IEnumerable<string> GetFilePaths()
+    {
+        if (Path.GetDirectoryName(Environment.ProcessPath) is { Length: not 0 } executableFolder)
+            yield return Path.Combine(executableFolder, FileName);
+        yield return Path.Combine(AppContext.BaseDirectory, FileName);
     }
 }
